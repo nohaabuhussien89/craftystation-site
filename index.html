@@ -336,7 +336,7 @@ footer .soc svg{width:20px;height:20px;flex:none}
 
 <section class="ordersec" id="order">
 <div class="wrap">
-<div class="head"><div><div class="sub">Almost there</div><h2>Complete<br>your order</h2></div><p>One tap and your order opens in WhatsApp, already written for you. We’ll confirm everything there.</p></div>
+<div class="head"><div><div class="sub">Almost there</div><h2>Complete<br>your order</h2></div><p>Tell us where to send your kit and how to reach you. One tap sends your order to us on WhatsApp.</p></div>
 <div class="ogrid">
 <div class="osum">
 <h3>Your order</h3>
@@ -345,10 +345,16 @@ footer .soc svg{width:20px;height:20px;flex:none}
 <a class="olink" href="#boxes">&larr; Change my picks</a>
 </div>
 <div class="oform" id="oform">
+<div class="orow">
+<label>Full name *<input id="fName" type="text" autocomplete="name"></label>
+<label>Phone number *<input id="fPhone" type="tel" autocomplete="tel" inputmode="tel"></label>
+</div>
+<label>Delivery address *<textarea id="fAddress" rows="2" autocomplete="street-address"></textarea></label>
 <div class="dp"><b>Down payment required</b><span>A down payment is required to confirm your order. After you send your order, we’ll message you the amount and how to pay.</span></div>
 <div class="oerr" id="oerr" role="alert" hidden></div>
 <div class="obtns"><button class="btn" type="button" id="owa">Order on WhatsApp</button></div>
-<p class="onotes">Send it as it is. We’ll ask for your name and delivery address in the chat. Your order is confirmed only once the down payment is received.</p>
+<p class="onotes" id="owaFb" hidden>WhatsApp didn’t open? <a id="owaLink" href="#" target="_blank" rel="noopener"><b>Tap here to open it</b></a></p>
+<p class="onotes">Your order is confirmed only once the down payment is received.</p>
 </div>
 </div>
 </div></section>
@@ -417,14 +423,20 @@ function sel(){return cards.filter(function(c){return c.querySelector('input').c
 function upd(){var s=sel(),n=s.length;cards.forEach(function(c){c.classList.toggle('on',c.querySelector('input').checked);});
  pc.textContent=n+' selected';pt.textContent=fmt(n*P);pb.disabled=n<MIN;
  pm.textContent=n<MIN?'Pick an activity to start':(n*P>=KIT?'The full kit is '+fmt(KIT)+' for all 10, better value':'Nice picks!');}
-function track(n,p){try{if(window.fbq)fbq('track',n,p);}catch(e){}}
-function setOrder(items,total){cur={items:items,total:total};track('AddToCart',{content_name:items.join(' | ').slice(0,100),content_type:'product',value:total,currency:'EGP',num_items:items.length});osum.className='';osum.innerHTML='<ul>'+items.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>';otot.textContent=fmt(total);err.hidden=true;document.getElementById('order').scrollIntoView({behavior:'smooth'});}
-function show(m){err.textContent=m;err.hidden=false;}
-function text(){return 'Hi Crafty Station, I would like to place an order:\n'+cur.items.map(function(i){return '- '+i;}).join('\n')+'\nTotal: '+fmt(cur.total)+'\n\nI understand a down payment is required to confirm my order.';}
+var icSent=false;function track(n,p){try{if(window.fbq)fbq('track',n,p);}catch(e){}}
+function setOrder(items,total){cur={items:items,total:total};icSent=false;track('AddToCart',{content_name:items.join(' | ').slice(0,100),content_type:'product',value:total,currency:'EGP',num_items:items.length});osum.className='';osum.innerHTML='<ul>'+items.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>';otot.textContent=fmt(total);err.hidden=true;document.getElementById('order').scrollIntoView({behavior:'smooth'});}
+function show(m){err.textContent=m;err.hidden=false;try{err.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
+function val(id){return document.getElementById(id).value.trim();}
+function check(){if(!cur){show('Pick the full kit or at least one activity first, then tap “Add to cart”.');return null;}
+ var d={name:val('fName'),phone:val('fPhone'),address:val('fAddress')};
+ if(!d.name||!d.phone||!d.address){show('Please add your name, phone number and delivery address.');return null;}
+ err.hidden=true;return d;}
+function text(d){return 'Hi Crafty Station, I would like to place an order:\n'+cur.items.map(function(i){return '- '+i;}).join('\n')+'\nTotal: '+fmt(cur.total)+'\n\nName: '+d.name+'\nPhone: '+d.phone+'\nAddress: '+d.address+'\n\nI understand a down payment is required to confirm my order.';}
 cards.forEach(function(c){c.querySelector('input').addEventListener('change',upd);});
 pb.addEventListener('click',function(){var s=sel();if(s.length<MIN)return;setOrder(s.map(function(c){return c.querySelector('input').value;}),s.length*P);});
 document.getElementById('kitAdd').addEventListener('click',function(e){e.preventDefault();setOrder(['10 Days of Sparkle: the full New Year kit (all 10 activities)'],KIT);});
-document.getElementById('owa').addEventListener('click',function(){if(!cur){show('Pick the full kit or at least one activity first, then tap “Add to cart”.');return;}err.hidden=true;var v={value:cur.total,currency:'EGP',content_name:cur.items.join(' | ').slice(0,100)};track('InitiateCheckout',v);track('Lead',v);var u='https://wa.me/'+WA+'?text='+encodeURIComponent(text());var w=window.open(u,'_blank');if(!w){window.location.href=u;}});
+['fName','fPhone','fAddress'].forEach(function(id){document.getElementById(id).addEventListener('focus',function(){if(cur&&!icSent){icSent=true;track('InitiateCheckout',{value:cur.total,currency:'EGP',content_name:cur.items.join(' | ').slice(0,100)});}});});
+document.getElementById('owa').addEventListener('click',function(){var d=check();if(!d)return;track('Lead',{value:cur.total,currency:'EGP',content_name:cur.items.join(' | ').slice(0,100)});var u='https://wa.me/'+WA+'?text='+encodeURIComponent(text(d));var fb=document.getElementById('owaFb');document.getElementById('owaLink').href=u;fb.hidden=false;var w=window.open(u,'_blank');if(!w){window.location.href=u;}});
 upd();})();
 
 (function(){var g=document.querySelector('.rgrid');if(!g)return;var sl=[].slice.call(g.querySelectorAll('.reel')),ctl=document.getElementById('rctl'),dots=document.getElementById('rdots'),pv=document.getElementById('rprev'),nx=document.getElementById('rnext');

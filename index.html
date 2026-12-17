@@ -160,6 +160,7 @@ html{overflow-x:clip}
 .act .aw{font-weight:600;font-size:.8rem;opacity:.8}
 .act p{margin:2px 0 0;font-size:.85rem;line-height:1.4;flex:1}
 .act .ap{font:900 .85rem var(--h);color:var(--coral);margin-top:6px}
+.act .aq{display:none;align-items:center;align-self:flex-start;position:relative;z-index:2;margin-top:8px;border:3px solid var(--dark);border-radius:999px;background:var(--cream);color:var(--teal);overflow:hidden;cursor:default}.act.on .aq{display:inline-flex}.act .aq button{width:34px;height:32px;border:0;background:transparent;color:inherit;font:900 1.15rem var(--h);cursor:pointer;padding:0}.act .aq button:disabled{opacity:.3;cursor:default}.act .aq output{min-width:26px;text-align:center;font:900 .95rem var(--h)}
 .act.on{background:var(--teal);color:var(--cream);transform:translate(3px,3px);box-shadow:2px 2px 0 var(--dark)}
 .act.on .tk{background:var(--lime);color:var(--teal)}.act.on .ap{color:var(--lime)}
 .pickbar{position:sticky;bottom:14px;z-index:20;margin-top:30px;background:var(--cream);color:var(--teal);border:3px solid var(--dark);border-radius:999px;box-shadow:5px 5px 0 var(--dark);padding:10px 12px 10px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
@@ -424,9 +425,13 @@ if(!cards.length)return;
 function fmt(n){return n.toLocaleString('en-US')+' EGP';}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function sel(){return cards.filter(function(c){return c.querySelector('input').checked;});}
-function upd(){var s=sel(),n=s.length;cards.forEach(function(c){c.classList.toggle('on',c.querySelector('input').checked);});
- pc.textContent=n+' selected';pt.textContent=fmt(n*P);pb.disabled=n<MIN;
- pm.textContent=n<MIN?'Pick an activity to start':(n*P>=KIT?'The full kit is '+fmt(KIT)+' for all 10, better value':'Nice picks!');}
+var AMAX=10;function qof(c){return c.__q||1;}function units(s){return s.reduce(function(a,c){return a+qof(c);},0);}
+cards.forEach(function(c){c.__q=1;var d=document.createElement('div');d.className='aq';d.innerHTML='<button type="button" aria-label="Fewer">−</button><output>1</output><button type="button" aria-label="More">+</button>';c.appendChild(d);var bs=d.querySelectorAll('button'),o=d.querySelector('output');function r(){o.textContent=c.__q;bs[0].disabled=c.__q<=1;bs[1].disabled=c.__q>=AMAX;}
+ function go(dl){return function(e){e.preventDefault();e.stopPropagation();var n=c.__q+dl;if(n<1||n>AMAX)return;c.__q=n;r();upd();};}
+ bs[0].addEventListener('click',go(-1));bs[1].addEventListener('click',go(1));d.addEventListener('click',function(e){e.stopPropagation();});r();});
+function upd(){var s=sel(),n=units(s);cards.forEach(function(c){c.classList.toggle('on',c.querySelector('input').checked);});
+ pc.textContent=n+' selected';pt.textContent=fmt(n*P);pb.disabled=s.length<MIN;
+ pm.textContent=s.length<MIN?'Pick an activity to start':(n*P>=KIT?'The full kit is '+fmt(KIT)+' for all 10, better value':'Nice picks!');}
 var icSent=false;function track(n,p){try{if(window.fbq)fbq('track',n,p);}catch(e){}}
 function setOrder(items,total){cur={items:items,total:total};icSent=false;track('AddToCart',{content_name:items.join(' | ').slice(0,100),content_type:'product',value:total,currency:'EGP',num_items:items.length});osum.className='';osum.innerHTML='<ul>'+items.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>';otot.textContent=fmt(total);err.hidden=true;document.getElementById('order').scrollIntoView({behavior:'smooth'});}
 function show(m){err.textContent=m;err.hidden=false;try{err.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
@@ -437,7 +442,7 @@ function check(){if(!cur){show('Pick the full kit or at least one activity first
  err.hidden=true;return d;}
 function text(d){return 'Hi Crafty Station, I would like to place an order:\n'+cur.items.map(function(i){return '- '+i;}).join('\n')+'\nTotal: '+fmt(cur.total)+'\n\nName: '+d.name+'\nPhone: '+d.phone+'\nAddress: '+d.address+'\n\nI understand a down payment is required to confirm my order.';}
 cards.forEach(function(c){c.querySelector('input').addEventListener('change',upd);});
-pb.addEventListener('click',function(){var s=sel();if(s.length<MIN)return;setOrder(s.map(function(c){return c.querySelector('input').value;}),s.length*P);});
+pb.addEventListener('click',function(){var s=sel();if(s.length<MIN)return;setOrder(s.map(function(c){var q=qof(c),v=c.querySelector('input').value;return q>1?q+' × '+v:v;}),units(s)*P);});
 var qn=1,qM=document.getElementById('qMinus'),qP=document.getElementById('qPlus'),qO=document.getElementById('qNum'),qT=document.getElementById('qTot'),QMAX=7;
 function qUpd(){qO.textContent=qn;qT.textContent=fmt(qn*KIT);qM.disabled=qn<=1;qP.disabled=qn>=QMAX;}
 qM.addEventListener('click',function(){if(qn>1){qn--;qUpd();}});qP.addEventListener('click',function(){if(qn<QMAX){qn++;qUpd();}});qUpd();
